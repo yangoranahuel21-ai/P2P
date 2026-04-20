@@ -1,0 +1,782 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Apple Trivia Challenge</title>
+  <link href="https://fonts.googleapis.com/css2?family=SF+Pro+Display:wght@300;400;600;700&family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --apple-silver: #e8e8ed;
+      --apple-dark: #1c1c1e;
+      --apple-gray: #2c2c2e;
+      --apple-mid: #3a3a3c;
+      --apple-blue: #0a84ff;
+      --apple-green: #30d158;
+      --apple-red: #ff453a;
+      --apple-yellow: #ffd60a;
+      --apple-purple: #bf5af2;
+      --glass-bg: rgba(255,255,255,0.07);
+      --glass-border: rgba(255,255,255,0.12);
+    }
+
+    body {
+      font-family: 'Inter', -apple-system, sans-serif;
+      background: var(--apple-dark);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      position: relative;
+    }
+
+    /* Animated background */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background: 
+        radial-gradient(ellipse 80% 60% at 20% 10%, rgba(10,132,255,0.15) 0%, transparent 60%),
+        radial-gradient(ellipse 60% 50% at 80% 80%, rgba(191,90,242,0.12) 0%, transparent 60%),
+        radial-gradient(ellipse 50% 40% at 50% 50%, rgba(48,209,88,0.06) 0%, transparent 60%);
+      animation: bgPulse 8s ease-in-out infinite alternate;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    @keyframes bgPulse {
+      0% { opacity: 0.7; transform: scale(1); }
+      100% { opacity: 1; transform: scale(1.05); }
+    }
+
+    .container {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      max-width: 640px;
+      padding: 16px;
+    }
+
+    /* ===== SCREENS ===== */
+    .screen {
+      display: none;
+      animation: fadeIn 0.5s ease;
+    }
+    .screen.active { display: block; }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(20px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ===== CARD ===== */
+    .card {
+      background: var(--glass-bg);
+      border: 1px solid var(--glass-border);
+      border-radius: 28px;
+      padding: 40px 36px;
+      backdrop-filter: blur(24px);
+      -webkit-backdrop-filter: blur(24px);
+      box-shadow: 0 32px 64px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.1);
+    }
+
+    /* ===== WELCOME SCREEN ===== */
+    .apple-logo {
+      font-size: 80px;
+      text-align: center;
+      margin-bottom: 8px;
+      filter: drop-shadow(0 0 30px rgba(10,132,255,0.5));
+      animation: logoPulse 3s ease-in-out infinite;
+    }
+
+    @keyframes logoPulse {
+      0%, 100% { filter: drop-shadow(0 0 20px rgba(10,132,255,0.4)); transform: scale(1); }
+      50% { filter: drop-shadow(0 0 40px rgba(191,90,242,0.6)); transform: scale(1.05); }
+    }
+
+    .welcome-title {
+      text-align: center;
+      font-size: 32px;
+      font-weight: 800;
+      background: linear-gradient(135deg, #fff 0%, #0a84ff 50%, #bf5af2 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      margin-bottom: 8px;
+      letter-spacing: -0.5px;
+    }
+
+    .welcome-sub {
+      text-align: center;
+      color: rgba(255,255,255,0.5);
+      font-size: 15px;
+      margin-bottom: 36px;
+      line-height: 1.5;
+    }
+
+    .lives-preview {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      margin-bottom: 32px;
+    }
+
+    .heart-icon {
+      font-size: 28px;
+      animation: heartBeat 1.5s ease-in-out infinite;
+    }
+    .heart-icon:nth-child(2) { animation-delay: 0.2s; }
+    .heart-icon:nth-child(3) { animation-delay: 0.4s; }
+
+    @keyframes heartBeat {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.2); }
+    }
+
+    .btn-primary {
+      width: 100%;
+      padding: 18px;
+      border: none;
+      border-radius: 16px;
+      font-size: 17px;
+      font-weight: 700;
+      cursor: pointer;
+      background: linear-gradient(135deg, #0a84ff, #bf5af2);
+      color: #fff;
+      letter-spacing: 0.3px;
+      transition: all 0.3s ease;
+      box-shadow: 0 8px 24px rgba(10,132,255,0.4);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .btn-primary::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(135deg, rgba(255,255,255,0.15), transparent);
+      opacity: 0;
+      transition: opacity 0.3s;
+    }
+
+    .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 12px 32px rgba(10,132,255,0.5); }
+    .btn-primary:hover::before { opacity: 1; }
+    .btn-primary:active { transform: translateY(0); }
+
+    /* ===== GAME SCREEN ===== */
+    .game-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 28px;
+    }
+
+    .lives-display {
+      display: flex;
+      gap: 6px;
+    }
+
+    .life {
+      font-size: 22px;
+      transition: all 0.4s ease;
+    }
+
+    .life.lost {
+      filter: grayscale(1) opacity(0.3);
+      transform: scale(0.8);
+    }
+
+    .progress-info {
+      text-align: right;
+    }
+
+    .q-counter {
+      font-size: 13px;
+      color: rgba(255,255,255,0.4);
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+
+    .q-num {
+      font-size: 22px;
+      font-weight: 800;
+      color: #fff;
+    }
+
+    /* Progress bar */
+    .progress-bar {
+      height: 4px;
+      background: rgba(255,255,255,0.1);
+      border-radius: 2px;
+      margin-bottom: 28px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #0a84ff, #bf5af2);
+      border-radius: 2px;
+      transition: width 0.6s cubic-bezier(0.4,0,0.2,1);
+      box-shadow: 0 0 8px rgba(10,132,255,0.6);
+    }
+
+    .question-text {
+      font-size: 20px;
+      font-weight: 600;
+      color: #fff;
+      line-height: 1.4;
+      margin-bottom: 28px;
+      letter-spacing: -0.2px;
+    }
+
+    .options-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .option-btn {
+      width: 100%;
+      padding: 16px 20px;
+      background: rgba(255,255,255,0.05);
+      border: 1.5px solid rgba(255,255,255,0.1);
+      border-radius: 14px;
+      color: rgba(255,255,255,0.85);
+      font-size: 15px;
+      font-weight: 500;
+      cursor: pointer;
+      text-align: left;
+      transition: all 0.25s ease;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      font-family: 'Inter', sans-serif;
+    }
+
+    .option-label {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: rgba(255,255,255,0.1);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      font-weight: 700;
+      color: rgba(255,255,255,0.6);
+      flex-shrink: 0;
+      transition: all 0.25s ease;
+    }
+
+    .option-btn:hover:not(:disabled) {
+      background: rgba(10,132,255,0.15);
+      border-color: rgba(10,132,255,0.5);
+      transform: translateX(4px);
+      color: #fff;
+    }
+
+    .option-btn:hover:not(:disabled) .option-label {
+      background: #0a84ff;
+      color: #fff;
+    }
+
+    .option-btn.correct {
+      background: rgba(48,209,88,0.2);
+      border-color: var(--apple-green);
+      color: #fff;
+      animation: correctPulse 0.5s ease;
+    }
+
+    .option-btn.correct .option-label {
+      background: var(--apple-green);
+      color: #fff;
+    }
+
+    .option-btn.wrong {
+      background: rgba(255,69,58,0.2);
+      border-color: var(--apple-red);
+      color: rgba(255,255,255,0.6);
+      animation: wrongShake 0.4s ease;
+    }
+
+    .option-btn.wrong .option-label {
+      background: var(--apple-red);
+      color: #fff;
+    }
+
+    @keyframes correctPulse {
+      0% { transform: scale(1); }
+      50% { transform: scale(1.02); }
+      100% { transform: scale(1); }
+    }
+
+    @keyframes wrongShake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-8px); }
+      40% { transform: translateX(8px); }
+      60% { transform: translateX(-6px); }
+      80% { transform: translateX(6px); }
+    }
+
+    .option-btn:disabled { cursor: not-allowed; }
+
+    /* ===== ACHIEVEMENT OVERLAY ===== */
+    .overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.7);
+      backdrop-filter: blur(8px);
+      z-index: 100;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.3s ease;
+    }
+
+    .overlay.show {
+      opacity: 1;
+      pointer-events: all;
+    }
+
+    .achievement-card {
+      background: linear-gradient(135deg, #1c1c2e, #2a1a3e);
+      border: 1px solid rgba(191,90,242,0.4);
+      border-radius: 28px;
+      padding: 40px 32px;
+      text-align: center;
+      max-width: 360px;
+      width: 100%;
+      box-shadow: 0 0 60px rgba(191,90,242,0.3), 0 32px 64px rgba(0,0,0,0.6);
+      transform: scale(0.8);
+      transition: transform 0.4s cubic-bezier(0.34,1.56,0.64,1);
+    }
+
+    .overlay.show .achievement-card {
+      transform: scale(1);
+    }
+
+    .achievement-icon {
+      font-size: 64px;
+      margin-bottom: 16px;
+      animation: spin 0.6s ease;
+    }
+
+    @keyframes spin {
+      from { transform: rotateY(0deg) scale(0); }
+      to { transform: rotateY(360deg) scale(1); }
+    }
+
+    .achievement-title {
+      font-size: 22px;
+      font-weight: 800;
+      color: var(--apple-yellow);
+      margin-bottom: 8px;
+    }
+
+    .achievement-msg {
+      font-size: 15px;
+      color: rgba(255,255,255,0.7);
+      line-height: 1.5;
+      margin-bottom: 28px;
+    }
+
+    .btn-next {
+      padding: 14px 32px;
+      border: none;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #bf5af2, #0a84ff);
+      color: #fff;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      box-shadow: 0 6px 20px rgba(191,90,242,0.4);
+      font-family: 'Inter', sans-serif;
+    }
+
+    .btn-next:hover { transform: translateY(-2px); box-shadow: 0 10px 28px rgba(191,90,242,0.5); }
+
+    /* ===== END SCREEN ===== */
+    .end-icon {
+      font-size: 80px;
+      text-align: center;
+      margin-bottom: 16px;
+    }
+
+    .end-title {
+      text-align: center;
+      font-size: 30px;
+      font-weight: 800;
+      margin-bottom: 10px;
+    }
+
+    .end-title.win {
+      background: linear-gradient(135deg, #ffd60a, #30d158);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .end-title.lose {
+      background: linear-gradient(135deg, #ff453a, #ff9f0a);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .end-sub {
+      text-align: center;
+      color: rgba(255,255,255,0.5);
+      font-size: 15px;
+      line-height: 1.6;
+      margin-bottom: 16px;
+    }
+
+    .score-display {
+      background: rgba(255,255,255,0.05);
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 16px;
+      padding: 20px;
+      text-align: center;
+      margin-bottom: 28px;
+    }
+
+    .score-label {
+      font-size: 12px;
+      color: rgba(255,255,255,0.4);
+      text-transform: uppercase;
+      letter-spacing: 1.5px;
+      margin-bottom: 6px;
+    }
+
+    .score-value {
+      font-size: 48px;
+      font-weight: 800;
+      color: #fff;
+    }
+
+    .score-total {
+      font-size: 18px;
+      color: rgba(255,255,255,0.4);
+    }
+
+    /* Stars */
+    .stars {
+      display: flex;
+      justify-content: center;
+      gap: 8px;
+      margin-bottom: 24px;
+    }
+
+    .star {
+      font-size: 32px;
+      opacity: 0;
+      transform: scale(0);
+      animation: starPop 0.4s ease forwards;
+    }
+
+    @keyframes starPop {
+      to { opacity: 1; transform: scale(1); }
+    }
+
+    /* Particles */
+    .particles {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 200;
+    }
+
+    .particle {
+      position: absolute;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      animation: particleFall 1.5s ease-out forwards;
+    }
+
+    @keyframes particleFall {
+      0% { transform: translateY(0) scale(1); opacity: 1; }
+      100% { transform: translateY(300px) scale(0); opacity: 0; }
+    }
+
+    /* Scrollbar */
+    ::-webkit-scrollbar { width: 0; }
+  </style>
+</head>
+<body>
+
+<div class="particles" id="particles"></div>
+
+<div class="container">
+
+  <!-- WELCOME SCREEN -->
+  <div class="screen active" id="screen-welcome">
+    <div class="card">
+      <div class="apple-logo">🍎</div>
+      <h1 class="welcome-title">Apple Trivia</h1>
+      <p class="welcome-sub">5 preguntas sobre la historia y tecnología de Apple.<br>¿Cuánto sabes de la marca más icónica del mundo?</p>
+      <div class="lives-preview">
+        <span class="heart-icon">❤️</span>
+        <span class="heart-icon">❤️</span>
+        <span class="heart-icon">❤️</span>
+      </div>
+      <p style="text-align:center; color:rgba(255,255,255,0.35); font-size:13px; margin-bottom:28px;">Tienes 3 vidas — ¡úsalas bien!</p>
+      <button class="btn-primary" id="btn-start" onclick="startGame()">🚀 Comenzar Desafío</button>
+    </div>
+  </div>
+
+  <!-- GAME SCREEN -->
+  <div class="screen" id="screen-game">
+    <div class="card">
+      <div class="game-header">
+        <div class="lives-display" id="lives-display">
+          <span class="life" id="life-1">❤️</span>
+          <span class="life" id="life-2">❤️</span>
+          <span class="life" id="life-3">❤️</span>
+        </div>
+        <div class="progress-info">
+          <div class="q-counter">Pregunta</div>
+          <div class="q-num" id="q-counter">1 / 5</div>
+        </div>
+      </div>
+
+      <div class="progress-bar">
+        <div class="progress-fill" id="progress-fill" style="width:0%"></div>
+      </div>
+
+      <div class="question-text" id="question-text"></div>
+
+      <div class="options-grid" id="options-grid"></div>
+    </div>
+  </div>
+
+  <!-- END SCREEN -->
+  <div class="screen" id="screen-end">
+    <div class="card">
+      <div class="end-icon" id="end-icon"></div>
+      <h2 class="end-title" id="end-title"></h2>
+      <p class="end-sub" id="end-sub"></p>
+      <div class="stars" id="end-stars"></div>
+      <div class="score-display">
+        <div class="score-label">Respuestas Correctas</div>
+        <div class="score-value" id="score-value">0<span class="score-total">/5</span></div>
+      </div>
+      <button class="btn-primary" onclick="restartGame()">🔄 Jugar de nuevo</button>
+    </div>
+  </div>
+
+</div>
+
+<!-- ACHIEVEMENT OVERLAY -->
+<div class="overlay" id="achievement-overlay">
+  <div class="achievement-card">
+    <div class="achievement-icon" id="ach-icon"></div>
+    <div class="achievement-title" id="ach-title"></div>
+    <div class="achievement-msg" id="ach-msg"></div>
+    <button class="btn-next" id="btn-next" onclick="nextQuestion()">Siguiente →</button>
+  </div>
+</div>
+
+<script>
+  const questions = [
+    {
+      question: "¿En qué año fue fundada Apple Inc. por Steve Jobs, Steve Wozniak y Ronald Wayne?",
+      options: ["1972", "1976", "1980", "1984"],
+      correct: 1,
+      achievement: { icon: "🏆", title: "¡Logro Desbloqueado!", msg: "\"Pionero de Silicon Valley\"\nConocías el origen de la empresa más valiosa del mundo. ¡Eso es historia pura!" }
+    },
+    {
+      question: "¿Cómo se llamaba el primer Macintosh personal que Apple presentó al mundo en 1984?",
+      options: ["Macintosh 128K", "Apple II", "Lisa", "Power Mac"],
+      correct: 0,
+      achievement: { icon: "🎖️", title: "¡Logro Desbloqueado!", msg: "\"El Legado del Mac\"\nEl Macintosh 128K revolucionó la computación personal. ¡Excelente memoria histórica!" }
+    },
+    {
+      question: "¿Cuál fue el primer iPhone presentado por Steve Jobs en enero de 2007?",
+      options: ["iPhone 3G", "iPhone 4", "iPhone (1.ª gen)", "iPhone SE"],
+      correct: 2,
+      achievement: { icon: "📱", title: "¡Logro Desbloqueado!", msg: "\"Guardián del iPhone\"\nEl 9 de enero de 2007 cambió para siempre la industria móvil. ¡Sabés todo sobre ese día épico!" }
+    },
+    {
+      question: "¿Qué chip revolucionario presentó Apple en 2020 para sus Mac, reemplazando a Intel?",
+      options: ["A14 Bionic", "M1", "T2", "A15"],
+      correct: 1,
+      achievement: { icon: "💡", title: "¡Logro Desbloqueado!", msg: "\"Maestro del Silicon\"\nEl chip M1 marcó el inicio de una nueva era para Apple Silicon. ¡Impresionante conocimiento tecnológico!" }
+    },
+    {
+      question: "¿Cuál es el nombre del sistema operativo para computadoras Mac de Apple?",
+      options: ["iOS", "Windows", "macOS", "ChromeOS"],
+      correct: 2,
+      achievement: { icon: "🌟", title: "¡LOGRO ÉPICO!", msg: "\"Experto Apple Certificado\"\n¡Completaste todas las preguntas! Eres un verdadero conocedor de la marca más icónica del mundo. 🍎" }
+    }
+  ];
+
+  const achievements = questions.map(q => q.achievement);
+
+  let currentQ = 0;
+  let lives = 3;
+  let score = 0;
+  let answered = false;
+
+  function showScreen(id) {
+    document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+  }
+
+  function startGame() {
+    currentQ = 0;
+    lives = 3;
+    score = 0;
+    answered = false;
+    updateLives();
+    showScreen('screen-game');
+    loadQuestion();
+  }
+
+  function loadQuestion() {
+    answered = false;
+    const q = questions[currentQ];
+    const labels = ['A', 'B', 'C', 'D'];
+
+    document.getElementById('q-counter').textContent = `${currentQ + 1} / 5`;
+    document.getElementById('progress-fill').style.width = `${(currentQ / 5) * 100}%`;
+    document.getElementById('question-text').textContent = q.question;
+
+    const grid = document.getElementById('options-grid');
+    grid.innerHTML = '';
+
+    q.options.forEach((opt, i) => {
+      const btn = document.createElement('button');
+      btn.className = 'option-btn';
+      btn.id = `opt-${i}`;
+      btn.innerHTML = `<span class="option-label">${labels[i]}</span>${opt}`;
+      btn.onclick = () => selectAnswer(i);
+      grid.appendChild(btn);
+    });
+  }
+
+  function selectAnswer(idx) {
+    if (answered) return;
+    answered = true;
+
+    const q = questions[currentQ];
+    const btns = document.querySelectorAll('.option-btn');
+    btns.forEach(b => b.disabled = true);
+
+    if (idx === q.correct) {
+      btns[idx].classList.add('correct');
+      score++;
+      spawnParticles();
+      setTimeout(() => showAchievement(currentQ), 600);
+    } else {
+      btns[idx].classList.add('wrong');
+      btns[q.correct].classList.add('correct');
+      lives--;
+      updateLives();
+
+      if (lives <= 0) {
+        setTimeout(() => showEnd(false), 1000);
+      } else {
+        setTimeout(() => nextQuestion(), 1500);
+      }
+    }
+  }
+
+  function showAchievement(qIdx) {
+    const ach = achievements[qIdx];
+    document.getElementById('ach-icon').textContent = ach.icon;
+    document.getElementById('ach-title').textContent = ach.title;
+    document.getElementById('ach-msg').textContent = ach.msg;
+    document.getElementById('achievement-overlay').classList.add('show');
+  }
+
+  function nextQuestion() {
+    document.getElementById('achievement-overlay').classList.remove('show');
+    currentQ++;
+
+    if (currentQ >= questions.length) {
+      setTimeout(() => showEnd(true), 300);
+    } else {
+      setTimeout(() => loadQuestion(), 300);
+    }
+  }
+
+  function updateLives() {
+    for (let i = 1; i <= 3; i++) {
+      const el = document.getElementById(`life-${i}`);
+      if (i > lives) {
+        el.classList.add('lost');
+        el.textContent = '🖤';
+      } else {
+        el.classList.remove('lost');
+        el.textContent = '❤️';
+      }
+    }
+  }
+
+  function showEnd(win) {
+    document.getElementById('progress-fill').style.width = '100%';
+    document.getElementById('score-value').innerHTML = `${score}<span class="score-total">/5</span>`;
+
+    const icon = document.getElementById('end-icon');
+    const title = document.getElementById('end-title');
+    const sub = document.getElementById('end-sub');
+    const starsEl = document.getElementById('end-stars');
+
+    starsEl.innerHTML = '';
+
+    if (win) {
+      icon.textContent = '🏆';
+      title.className = 'end-title win';
+      title.textContent = '¡Felicitaciones!';
+      sub.textContent = `¡Completaste el desafío con ${score} de 5 respuestas correctas! Eres un verdadero experto en Apple. 🍎✨`;
+      const starsCount = score >= 5 ? 3 : score >= 3 ? 2 : 1;
+      for (let i = 0; i < starsCount; i++) {
+        const s = document.createElement('span');
+        s.className = 'star';
+        s.textContent = '⭐';
+        s.style.animationDelay = `${i * 0.15}s`;
+        starsEl.appendChild(s);
+      }
+      spawnParticles(60);
+    } else {
+      icon.textContent = '💔';
+      title.className = 'end-title lose';
+      title.textContent = '¡Fallaste!';
+      sub.textContent = `Te quedaste sin vidas. Respondiste ${score} de 5 correctamente. ¡Inténtalo de nuevo, puedes hacerlo mejor! 💪`;
+    }
+
+    showScreen('screen-end');
+  }
+
+  function restartGame() {
+    startGame();
+  }
+
+  function spawnParticles(count = 30) {
+    const container = document.getElementById('particles');
+    const colors = ['#0a84ff','#bf5af2','#30d158','#ffd60a','#ff453a','#ff9f0a'];
+
+    for (let i = 0; i < count; i++) {
+      const p = document.createElement('div');
+      p.className = 'particle';
+      p.style.left = Math.random() * 100 + 'vw';
+      p.style.top = Math.random() * 40 + 'vh';
+      p.style.background = colors[Math.floor(Math.random() * colors.length)];
+      p.style.animationDelay = Math.random() * 0.5 + 's';
+      p.style.animationDuration = (1 + Math.random()) + 's';
+      container.appendChild(p);
+      setTimeout(() => p.remove(), 2500);
+    }
+  }
+</script>
+</body>
+</html>
